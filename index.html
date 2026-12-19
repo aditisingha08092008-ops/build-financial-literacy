@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinWise — Personal Budget & Financial Literacy Hub</title>
+  <style>
+    :root { --bg: #0b1120; --card: #1e293b; --accent: #10b981; --warn: #f59e0b; --danger: #ef4444; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 2rem 1rem; }
+    .container { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 1.5rem; }
+    .card { background: var(--card); padding: 1.5rem; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); }
+    h1 { margin: 0; font-size: 1.6rem; color: var(--accent); }
+    h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+    .sub { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+    .stat-box { background: #0f172a; padding: 1rem; border-radius: 10px; border-left: 4px solid var(--accent); }
+    .stat-box.warn { border-color: var(--warn); }
+    .stat-box.danger { border-color: var(--danger); }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    input, select { flex: 1; min-width: 130px; padding: 0.65rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); }
+    button { border: none; padding: 0.65rem 1.1rem; border-radius: 8px; font-weight: 600; cursor: pointer; background: var(--accent); color: #052e16; }
+    ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    li { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 0.65rem 0.9rem; border-radius: 8px; font-size: 0.95rem; }
+    .badge { font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 6px; background: #334155; margin-left: 0.5rem; }
+    .del { background: var(--danger); color: white; padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+    .tip-box { background: #0f172a; padding: 0.9rem 1rem; border-radius: 10px; border-left: 4px solid var(--warn); font-size: 0.9rem; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>FinWise — Financial Literacy & Smart Budgeter</h1>
+      <p class="sub">Master the 50/30/20 rule, track expenses, and see how compounding grows your savings.</p>
+      <div class="grid-3">
+        <div class="stat-box"><div class="stat-label">Monthly Income (₹)</div><div class="stat-val" id="incDisplay">₹0</div></div>
+        <div class="stat-box warn"><div class="stat-label">Total Expenses (₹)</div><div class="stat-val" id="expDisplay">₹0</div></div>
+        <div class="stat-box" id="balBox"><div class="stat-label">Net Savings (₹)</div><div class="stat-val" id="balDisplay">₹0</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Set Monthly Income & 50/30/20 Guide</h2>
+      <div class="row">
+        <input id="incomeInput" type="number" min="0" placeholder="Enter monthly income (e.g., 25000)" />
+        <button onclick="saveIncome()">Set Income</button>
+      </div>
+      <div class="grid-3" id="ruleBreakdown">
+        <div class="stat-box"><div class="stat-label">50% Needs Target</div><div class="stat-val" id="needsTarget">₹0</div></div>
+        <div class="stat-box warn"><div class="stat-label">30% Wants Target</div><div class="stat-val" id="wantsTarget">₹0</div></div>
+        <div class="stat-box"><div class="stat-label">20% Savings Target</div><div class="stat-val" id="saveTarget">₹0</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Log an Expense</h2>
+      <form class="row" onsubmit="addExpense(event)">
+        <input id="expName" type="text" placeholder="Item (e.g., Books, Groceries)" required />
+        <input id="expAmt" type="number" min="1" placeholder="Amount (₹)" required />
+        <select id="expCat">
+          <option value="Needs">Needs (Essential)</option>
+          <option value="Wants">Wants (Lifestyle)</option>
+        </select>
+        <button type="submit">Add</button>
+      </form>
+      <ul id="expList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Compound Interest Visualizer</h2>
+      <div class="row">
+        <input id="monthlySave" type="number" min="100" value="2000" placeholder="Monthly SIP / Savings (₹)" />
+        <input id="years" type="number" min="1" max="40" value="10" placeholder="Years" />
+        <input id="rate" type="number" min="1" max="25" step="0.5" value="10" placeholder="Annual Return %" />
+        <button onclick="calcCompound()">Calculate</button>
+      </div>
+      <div class="tip-box" id="compoundResult">Saving ₹2,000/month for 10 years at 10% grows to <strong>₹4,13,104</strong> (Total invested: ₹2,40,000).</div>
+    </div>
+  </div>
+
+  <script>
+    let income = Number(localStorage.getItem('fw_income') || 0);
+    let expenses = JSON.parse(localStorage.getItem('fw_expenses') || '[]');
+
+    function formatINR(num) {
+      return '₹' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    function saveIncome() {
+      const val = Number(document.getElementById('incomeInput').value);
+      if (val >= 0) {
+        income = val;
+        localStorage.setItem('fw_income', income);
+        render();
+      }
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const name = document.getElementById('expName').value.trim();
+      const amt = Number(document.getElementById('expAmt').value);
+      const cat = document.getElementById('expCat').value;
+      expenses.push({ name, amt, cat });
+      localStorage.setItem('fw_expenses', JSON.stringify(expenses));
+      e.target.reset();
+      render();
+    }
+
+    function deleteExpense(i) {
+      expenses.splice(i, 1);
+      localStorage.setItem('fw_expenses', JSON.stringify(expenses));
+      render();
+    }
+
+    function calcCompound() {
+      const p = Number(document.getElementById('monthlySave').value) || 0;
+      const y = Number(document.getElementById('years').value) || 1;
+      const r = (Number(document.getElementById('rate').value) || 0) / 100 / 12;
+      const n = y * 12;
+      const fv = r > 0 ? p * ((Math.pow(1 + r, n) - 1) / r) * (1 + r) : p * n;
+      const invested = p * n;
+      document.getElementById('compoundResult').innerHTML =
+        Saving <strong>${formatINR(p)}/month</strong> for <strong>${y} years</strong> at <strong>${document.getElementById('rate').value}%</strong> grows to <strong>${formatINR(fv)}</strong> (Total invested: ${formatINR(invested)}).;
+    }
+
+    function render() {
+      const totalExp = expenses.reduce((sum, item) => sum + item.amt, 0);
+      const balance = income - totalExp;
+
+      document.getElementById('incDisplay').textContent = formatINR(income);
+      document.getElementById('expDisplay').textContent = formatINR(totalExp);
+      document.getElementById('balDisplay').textContent = formatINR(balance);
+      document.getElementById('balBox').className = balance < 0 ? 'stat-box danger' : 'stat-box';
+
+      document.getElementById('needsTarget').textContent = formatINR(income * 0.5);
+      document.getElementById('wantsTarget').textContent = formatINR(income * 0.3);
+      document.getElementById('saveTarget').textContent = formatINR(income * 0.2);
+
+      document.getElementById('expList').innerHTML = expenses.map((item, i) => `
+        <li>
+          <span>${item.name} <span class="badge">${item.cat}</span></span>
+          <div>
+            <strong style="margin-right:0.75rem;">${formatINR(item.amt)}</strong>
+            <button class="del" onclick="deleteExpense(${i})">Delete</button>
+          </div>
+        </li>`).join('');
+    }
+
+    render();
+    calcCompound();
+  </script>
+</body>
+</html>
